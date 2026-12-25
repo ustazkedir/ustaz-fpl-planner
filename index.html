@@ -22,7 +22,7 @@ button{cursor:pointer}
 .soft{color:var(--soft)}.small{font-size:.875rem}a{color:var(--green)}
 .btn{border:1px solid var(--green);background:var(--green);color:#fff;border-radius:6px;padding:8px 16px;font-weight:400}
 .btn.q{background:none;color:var(--green)}.btn:hover{filter:brightness(.94)}
-.link{border:0;background:none;padding:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-weight:400}
+.link{text-align:left;border:0;background:none;padding:0;color:var(--green);text-decoration:underline;text-underline-offset:3px;font-weight:400}
 /* start */
 #start{min-height:100vh;display:grid;place-items:center;background:repeating-linear-gradient(90deg,var(--turf) 0 9vw,var(--turf2) 9vw 18vw);position:relative;overflow:hidden}
 #start svg{position:absolute;inset:0;width:100%;height:100%}
@@ -37,7 +37,7 @@ header{border-bottom:1px solid var(--line);background:var(--paper)}
 .top h1{font-size:1.5rem}.top .who{margin-left:auto}
 .bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:8px 28px;flex-wrap:wrap}
-nav{display:flex;gap:22px;overflow-x:auto}
+nav{display:flex;gap:18px;overflow-x:auto}
 nav button{border:0;background:none;padding:13px 0 11px;border-bottom:2px solid transparent;white-space:nowrap;color:var(--soft);font-weight:400}
 nav button[aria-selected=true]{color:var(--ink);border-color:var(--green)}
 .plan{margin-left:auto;display:flex;align-items:center;gap:10px;padding:7px 0;font-weight:400}
@@ -65,6 +65,7 @@ section+section,.two+section{margin-top:36px}
 .moves{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--line)}
 .moves li{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
 .moves small{display:block;color:var(--soft);font-size:.82rem}
+.mvs{margin:14px 0;border-top:1px solid var(--line)}.mvs .mv{padding:10px 0;border-bottom:1px solid var(--line)}.mv{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mv+.mv{margin-top:8px}.mvs .mv+.mv{margin-top:0}.mv small{display:block;color:var(--soft);font-size:.82rem}.moves li.wk{grid-template-columns:54px 1fr 150px;align-items:start}
 .big{font-size:2.1rem;line-height:1.1;font-weight:300}
 .facts{display:flex;flex-wrap:wrap;gap:14px 34px;margin-bottom:26px}.facts dt{color:var(--soft);font-size:.875rem}.facts dd{margin:0;font-size:1.35rem;line-height:1.2}
 /* tables */
@@ -90,7 +91,7 @@ dialog::backdrop{background:rgba(27,38,32,.35)}
 .bars i{display:block;height:12px;background:var(--s1);border-radius:0 4px 4px 0;min-width:1px}.bars i.neg{background:var(--s2)}
 .res{max-height:300px;overflow:auto;margin-top:10px}.res button{display:grid;grid-template-columns:1fr auto auto;gap:14px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 4px}.res button:hover{background:var(--wash)}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.plan{margin-left:0;width:100%;flex-wrap:wrap;gap:4px 10px}.top .who{margin-left:0}.bar{position:static}}
-@media(max-width:520px){.wrap{padding:0 14px}.pl .pt{min-width:40px;height:40px;font-size:.98rem}.pl .nm{font-size:.78rem}.pl .op{font-size:.72rem}.ln,.bench{gap:2px}.dlg{padding:18px}#start form{padding:26px 22px}.why{display:none}}
+@media(max-width:520px){.wrap{padding:0 14px}.pl .pt{min-width:40px;height:40px;font-size:.98rem}.pl .nm{font-size:.78rem}.pl .op{font-size:.72rem}.ln,.bench{gap:2px}.dlg{padding:18px}.moves li.wk{grid-template-columns:48px 1fr}.moves li.wk>span{grid-column:2}#start form{padding:26px 22px}.why{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -112,7 +113,7 @@ dialog::backdrop{background:rgba(27,38,32,.35)}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PN=['Goalkeepers','Defenders','Midfielders','Forwards'],P1=['GK','DEF','MID','FWD'],LO=[1,3,2,1],HI=[1,5,5,3],money=v=>'£'+(v/10).toFixed(1)+'m',f1=v=>v.toFixed(1);
 const store={get(k){try{return JSON.parse(localStorage.getItem('fpl_'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('fpl_'+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem('fpl_'+k)}catch(e){}}};
-let D,A,T,byId,H=1,tab='team',gw=0,nmoves=null,plan=null,S,pf={pos:-1,max:0,q:'',own:false,sort:'tot'},fm='lf';
+let D,A,T,byId,H=1,tab='team',gw=0,S,pf={pos:-1,max:0,q:'',own:false,sort:'tot'},fm='lf';
 const sum=(a,h=H)=>{let t=0;for(let i=0;i<h;i++)t+=a[i];return t};
 
 /* ---------- lineup and transfer search ---------- */
@@ -123,16 +124,22 @@ function lineup(ids,w){const g=[[],[],[],[]];for(const i of ids){const p=byId.ge
   const o=[...xi].sort((a,b)=>b.x[w]-a.x[w]);bench.sort((a,b)=>(a.p==0)-(b.p==0)||b.x[w]-a.x[w]);
   return{xi,bench,cap:o[0],vice:o[1],pts:xi.reduce((t,p)=>t+p.x[w],0)+o[0].x[w],bp:bench.reduce((t,p)=>t+p.x[w],0)}}
 function total(ids,h=H){let t=0;for(let w=0;w<h;w++)t+=lineup(ids,w).pts;return t}
-function score(ids){let t=0;for(let w=0;w<H;w++){const l=lineup(ids,w);t+=l.pts+.1*l.bp}return t}
-function candidates(){const out=[];for(let k=0;k<4;k++){const a=D.players.filter(p=>p.p==k&&sum(p.x)>0).map(p=>[p,sum(p.x)]).sort((a,b)=>b[1]-a[1]||a[0].c-b[0].c),keep=[];
-    for(const[p,v]of a){let dom=0;for(const q of keep)if(q.c<=p.c)dom++;if(dom<4)keep.push(p)}out.push(keep)}return out}
-function search(maxK){const C=candidates(),base=score(S.squad.map(q=>q.id)),best=[];let beam=[{sq:S.squad,bank:S.bank,mv:[],v:base}];
-  for(let k=1;k<=maxK;k++){const next=new Map();for(const s of beam){const ids=s.sq.map(q=>q.id),clubs={};ids.forEach(i=>{const t=byId.get(i).t;clubs[t]=(clubs[t]||0)+1});const inn=new Set(s.mv.map(m=>m[1]));
-      s.sq.forEach((q,ix)=>{const o=byId.get(q.id);if(inn.has(q.id))return;for(const p of C[o.p]){if(ids.includes(p.id)||S.squad.some(z=>z.id==p.id))continue;const bank=s.bank+q.sell-p.c;if(bank<-40)continue;if((clubs[p.t]||0)-(o.t==p.t?1:0)>=3)continue;
-        const ni=[...ids];ni[ix]=p.id;const key=[...ni].sort((a,b)=>a-b).join();if(next.has(key))continue;const sq=[...s.sq];sq[ix]={id:p.id,sell:p.c};next.set(key,{sq,bank,mv:[...s.mv,[q.id,p.id]],v:score(ni)})}})}
-    const all=[...next.values()].sort((a,b)=>b.v-a.v),ok=all.find(s=>s.bank>=0);best[k]=ok||null;beam=[...all.filter(s=>s.bank>=0).slice(0,10),...all.filter(s=>s.bank<0).slice(0,8)]}
-  const t0=total(S.squad.map(q=>q.id));return best.map((b,k)=>b&&{...b,k,gain:total(b.sq.map(q=>q.id))-t0,hit:4*Math.max(0,k-S.ft)})}
-function recommend(r){let bk=0,bv=0;r.forEach((b,k)=>{if(!b)return;const net=b.gain-b.hit-(k-(S.ft>=5?1:0))*1;if(net>bv+1e-6){bv=net;bk=k}});return bk}
+
+/* ---------- transfer planner (planner.js does the search in the background) ---------- */
+const DISC=.88,mvS=Object.assign({tv:1.5,hits:true,fh:'auto'},store.get('mv')||{}),plans=new Map();let worker,waiting='',planErr=false,selK=null;
+function fhWeek(){if(mvS.fh=='none')return null;if(mvS.fh!='auto'){const w=+mvS.fh-D.next;return w>=0&&w<H?w:null}const o=(chipSets().find(s=>s.first)||{plan:[]}).plan.find(o=>o.c=='freehit');return o&&o.w<H?o.w:null}
+function getPlan(){const fh=fhWeek(),q={squad:S.squad,bank:S.bank,ft:S.ft,H,disc:DISC,ftv:mvS.tv,hits:mvS.hits,skip:fh==null?[]:[fh]},key=JSON.stringify([q,D.updated]);if(plans.has(key))return plans.get(key);
+  if(waiting!=key){waiting=key;if(!worker){worker=new Worker('planner.js');worker.onmessage=e=>{plans.set(e.data.key,e.data.r);if(e.data.key==waiting){waiting='';if(tab=='team'||tab=='moves')render()}};worker.onerror=()=>{planErr=true;waiting='';if(tab=='team'||tab=='moves')render()}}
+    if(!planErr)worker.postMessage({key,q:{...q,players:D.players.map(p=>({id:p.id,p:p.p,t:p.t,c:p.c,x:p.x}))}})}return null}
+const planWait=()=>planErr?'<p class="msg">The transfer planner could not load. Refresh the page to try again.</p>':'<p class="soft" role="status">Working out the best transfers...</p>';
+const nT=n=>`${n} transfer${n==1?'':'s'}`,sgn=v=>(v>=0?'+':'\u2212')+Math.abs(v).toFixed(1);
+const headline=k=>k?`Make ${nT(k)} this week`:'Save your transfers this week';
+const mvLine=([o,i,s,c])=>{const a=byId.get(o),b=byId.get(i);return`<div class="mv"><span><small>Out</small>${plink(a)}<small>${a.t}, sells for ${money(s)}</small></span><span><small>In</small>${plink(b)}<small>${b.t}, ${money(c)}</small></span></div>`};
+function swaps(){const ids=S.squad.map(q=>q.id),fh=fhWeek(),val=a=>{let t=0;for(let w=0;w<H;w++)if(w!=fh)t+=lineup(a,w).pts*DISC**w;return t},b0=val(ids),cl={},out=[];ids.forEach(i=>{const t=byId.get(i).t;cl[t]=(cl[t]||0)+1});
+  S.squad.forEach((q,n)=>{const o=byId.get(q.id);D.players.filter(p=>p.p==o.p&&!ids.includes(p.id)&&p.c<=S.bank+q.sell&&(cl[p.t]||0)-(o.t==p.t?1:0)<3).sort((a,b)=>sum(b.x)-sum(a.x)).slice(0,14).forEach(p=>{const a=[...ids];a[n]=p.id;out.push({o,p,q,g:val(a)-b0})})});
+  const so={},si={};return out.sort((a,b)=>b.g-a.g).filter(x=>x.g>.2&&(so[x.o.id]=(so[x.o.id]||0)+1)<=2&&(si[x.p.id]=(si[x.p.id]||0)+1)<=2).slice(0,10)}
+function moveBox(){const r=getPlan();if(!r)return`<h2 style="margin-bottom:8px">Transfers</h2>${planWait()}`;const o=r.options[r.best],m=o.weeks[0].moves;
+  return`<div class="hd"><h2>Transfers</h2><button class="link r" data-tab="moves">Open transfer plan</button></div><p class="big">${headline(r.best)}</p><p class="soft" style="margin-top:4px">Best plan for ${range()}, ${sgn(o.gain)} points against making none${o.left>1?`, with ${o.left} free transfers ready afterwards`:''}.</p>${m.length?`<div class="mvs">${m.map(mvLine).join('')}</div><button class="btn" id="apply" data-k="${r.best}">Apply to my squad</button>`:''}`}
 
 /* ---------- pieces ---------- */
 const fxOf=(t,w)=>(D.fixtures[t]||{})[D.next+w]||[],fxT=(t,w)=>fxOf(t,w).map(f=>f[0]+(f[1]?' (H)':' (A)')).join(', ')||'No match';
@@ -149,13 +156,10 @@ const local=s=>new Date(s).toLocaleString('en-US',{weekday:'short',month:'short'
 
 /* ---------- views ---------- */
 const V={
-team(){const ids=S.squad.map(q=>q.id),l=lineup(ids,gw),r=plan||(plan=search(Math.max(2,Math.min(5,S.ft)))),rec=recommend(r),k=nmoves??rec,b=r[k];
-  const seg=`<div class="seg w" data-seg="mv" role="group" aria-label="Number of transfers">${[0,...r.map((x,i)=>x?i:0).filter(Boolean)].map(i=>`<button data-v="${i}" aria-pressed="${i==k}">${i}</button>`).join('')}</div>`;
-  const mv=b?`<p class="big">+${f1(b.gain-b.hit)} points</p><p class="soft">over ${range()}${b.hit?`, after a ${b.hit} point hit`:''}. ${money(b.bank)} left in the bank.</p>
-    <ul class="moves">${b.mv.map(([o,i])=>{const a=byId.get(o),c=byId.get(i);return`<li><span><small>Out</small>${esc(a.n)}<small>${a.t}, sells for ${money((S.squad.find(q=>q.id==o)||{sell:a.c}).sell)}, ${f1(sum(a.x))} pts</small></span><span><small>In</small><button class="link" data-p="${i}">${esc(c.n)}</button><small>${c.t}, ${money(c.c)}, ${f1(sum(c.x))} pts</small></span></li>`}).join('')}</ul><button class="btn" id="apply">Apply to my squad</button>`:`<p class="big">Keep your team</p><p class="soft" style="margin-top:6px">${rec==0?'No transfer adds enough points to be worth using.':'No transfers selected.'}</p>`;
+team(){const ids=S.squad.map(q=>q.id),l=lineup(ids,gw);
   return`<dl class="facts"><div><dt>Predicted, GW${D.next}</dt><dd>${f1(lineup(ids,0).pts)}</dd></div>${H>1?`<div><dt>Predicted, ${range()}</dt><dd>${f1(total(ids))}</dd></div>`:''}<div><dt>In the bank</dt><dd>${money(S.bank)}</dd></div><div><dt>Free transfers</dt><dd><select id="ft" aria-label="Free transfers">${[0,1,2,3,4,5].map(i=>`<option ${i==S.ft?'selected':''}>${i}</option>`).join('')}</select></dd></div>${T.rank?`<div><dt>Overall rank</dt><dd>${T.rank.toLocaleString('en-US')}</dd></div>`:''}</dl>
   <div class="two"><section><div class="hd"><h2>Best lineup, GW${D.next+gw}</h2><span>${f1(l.pts)} points with ${esc(l.cap.n)} as captain</span></div>${H>1?`<div class="scroll" style="margin-bottom:12px">${gwSeg()}</div>`:''}${pitch(ids,gw)}<div style="margin-top:36px">${chipBox(ids)}</div></section>
-  <div><section><div class="hd"><h2>Transfers</h2><span class="r">${seg}</span></div>${mv}<p class="small soft" style="margin-top:14px">${rec?`Suggested: ${rec}. `:''}A transfer has to add at least 1 point to be suggested${S.ft>=5?', except the first, since a sixth free transfer would be lost':''}.</p></section></div></div>
+  <div><section>${moveBox()}</section></div></div>
   <section><div class="hd"><h2>Your squad</h2><span class="soft">${S.edited?'Edited on this device. ':'As of the GW'+T.gw+' deadline. '}FPL hides later transfers, so swap players here if you have made any.</span>${S.edited?'<button class="link" id="reset">Reset to my FPL team</button>':''}</div>${table(ids.map(i=>byId.get(i)).sort((a,b)=>a.p-b.p||sum(b.x)-sum(a.x)),1)}</section>`},
 last(){const g=D.last.gw,wk=(T.weeks||{})[g],P=p=>{const h=p.h.find(h=>h[0]==g);return h&&h[3]!=null?{p,pr:h[3],ac:h[1],mi:h[2]}:null},all=D.players.map(P).filter(Boolean),sg=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1),
     df=v=>`<span class="diff ${v>=2?'up':v<=-2?'dn':''}">${sg(v)}</span>`,fx=p=>(D.last.results[p.t]||[]).map(r=>`${r[0]} ${r[1]?'(H)':'(A)'} ${r[2]}-${r[3]}`).join(', '),
@@ -170,6 +174,19 @@ last(){const g=D.last.gw,wk=(T.weeks||{})[g],P=p=>{const h=p.h.find(h=>h[0]==g);
   return`<div class="hd"><h2>GW${g}, predicted against actual</h2><span class="soft">Predictions use only what was known before the GW${g} deadline.</span></div>${team}
   <section style="margin-top:44px"><h2>The model's top picks</h2>${w?`<p class="soft" style="margin:4px 0 14px;max-width:75ch">Across ${w.n} regular players it missed by ${w.model.toFixed(2)} points on average, against ${w.fpl.toFixed(2)} for FPL's own forecast and ${w.form.toFixed(2)} for last 5 games form.</p>`:''}${top.map((a,k)=>`<h3 style="margin:22px 0 4px">${PN[k]}, predicted ${f1(av(a,'pr'))} on average, scored ${f1(av(a,'ac'))}</h3>${tb(a)}`).join('')}</section>
   <section><h2>The week's top scorers</h2><p class="soft" style="margin:4px 0 8px">Where the model had ranked them in their position before the gameweek.</p><div class="scroll"><table><thead><tr><th style="width:27%">Player</th><th class="n">Predicted</th><th class="n">Actual</th><th class="n">Model rank</th><th style="padding-left:18px">Match</th><th style="width:34%">How the points came</th></tr></thead><tbody>${hi.map(r=>`<tr class="${S.squad.some(q=>q.id==r.p.id)?'mine':''}"><td style="white-space:nowrap"><button class="link" data-p="${r.p.id}">${esc(r.p.n)}</button> <span class="soft small">${r.p.t} ${P1[r.p.p]}</span></td><td class="n">${f1(r.pr)}</td><td class="n">${r.ac}</td><td class="n" style="white-space:nowrap">${rk[r.p.p].indexOf(r)+1} of ${rk[r.p.p].length}</td><td class="small" style="white-space:nowrap;padding-left:18px">${fx(r.p)}</td><td class="small">${esc(cap1(r.p.e||''))}</td></tr>`).join('')}</tbody></table></div><p class="small soft" style="margin-top:10px">A green edge marks players in your squad.</p></section>`},
+moves(){const r=getPlan(),fh=fhWeek(),fhs=(chipSets().find(s=>s.first)||{opt:{}}).opt.freehit||[],end='GW'+(D.next+H-1);
+  const set=`<div class="filters" style="margin-bottom:26px"><label>Free transfers now <select id="ft">${[0,1,2,3,4,5].map(i=>`<option ${i==S.ft?'selected':''}>${i}</option>`).join('')}</select></label><label>A saved transfer is worth <select id="tv">${[0,.5,1,1.5,2,3,4].map(v=>`<option value="${v}" ${v==mvS.tv?'selected':''}>${v} point${v==1?'':'s'}</option>`).join('')}</select></label>${fhs.length?`<label>Free Hit <select id="fhw"><option value="auto" ${mvS.fh=='auto'?'selected':''}>As in chip plan</option><option value="none" ${mvS.fh=='none'?'selected':''}>Not playing it</option>${fhs.map(o=>`<option value="${D.next+o.w}" ${mvS.fh==D.next+o.w?'selected':''}>${GWN(o.w)}</option>`).join('')}</select></label>`:''}<label><input type="checkbox" id="hits" ${mvS.hits?'checked':''}> Allow 4 point hits</label></div>`;
+  const head=`<div class="hd"><h2>Transfer plan, ${range()}</h2></div>`;if(!r)return head+set+planWait();
+  const k=selK!=null&&r.options[selK]?selK:r.best,o=r.options[k],b=r.options[r.best],zero=r.options[0],cost=l=>l.hit?`, ${l.hit} point hit`:'';
+  const why=()=>{if(k!=r.best)return`This is ${f1(b.total-o.total)} points worse overall than the suggested ${r.best?nT(r.best):'plan of saving'}.`;const alt=r.options.filter((x,i)=>x&&i!=r.best&&b.total-x.total<1).map(x=>x.k);const s=r.best?`Waiting until ${GWN(1)} to start would be ${f1(b.total-zero.total)} points worse overall.`:'No move this week gains more than keeping the transfer for later.';return(H>1||!r.best?s:'')+(alt.length?` It is close: ${alt.map(a=>a?'making '+a:'saving').join(' or ')} now scores nearly the same.`:'')};
+  const wk=l=>{const isF=l.w==fh;return`<li class="wk"><b>${GWN(l.w)}</b><div>${isF?'<p>Free Hit week. Your squad and free transfers carry over.</p>':l.moves.length?l.moves.map(mvLine).join(''):`<p>${l.ft>=5&&l.w<H?'No transfer. You are at the limit of 5, so one goes unused.':'Save the transfer.'}</p>`}</div><span class="small soft">${isF?'':`Used ${l.k} of ${l.ft}${cost(l)}<br>`}${l.next} ready for ${GWN(l.w+1)}<br>${money(l.bank)} in the bank</span></li>`};
+  const sw=swaps();
+  return`${head}${set}<div class="two"><section><p class="big">${headline(k)}</p><p style="margin:6px 0 4px;max-width:62ch">${sgn(o.gain)} points over ${range()} against making no transfers, with ${o.left} free transfer${o.left==1?'':'s'} ready after ${end}.</p><p class="soft" style="max-width:62ch">${why()}</p>
+  ${o.weeks[0].moves.length?`<button class="btn" id="apply" data-k="${k}" style="margin:14px 0 4px">Apply ${GWN(0)} transfers to my squad</button>`:''}<ul class="moves">${o.weeks.map(wk).join('')}</ul>${H>1?`<p class="small soft">Only the ${GWN(0)} step needs deciding now. Later weeks are worked out again after every sync.</p>`:`<p class="small soft">Choose more gameweeks at the top to see when to use and when to save transfers.</p>`}</section>
+  <section style="margin-top:0"><h3>Use them now or save them?</h3><div class="scroll"><table style="margin-top:6px"><thead><tr><th>This week</th><th class="n">Points gained</th><th class="n">Ready after ${end}</th><th class="n">Overall</th></tr></thead><tbody>${r.options.map((x,i)=>x?`<tr class="${i==k?'mine':''}"><td><button class="link" style="white-space:nowrap" data-selk="${i}">${i?nT(i):'Save'}</button>${i==r.best?' <span class="small soft">suggested</span>':''}${x.weeks[0].hit?`<br><span class="small soft">${x.weeks[0].hit} point hit</span>`:''}</td><td class="n">${sgn(x.gain)}</td><td class="n">${x.left}</td><td class="n">${i==r.best?`<b>${sgn(x.total)}</b>`:sgn(x.total)}</td></tr>`:'').join('')}</tbody></table></div>
+  <p class="small soft" style="margin-top:10px">Each row is the best full plan that starts with that many transfers. Overall adds ${mvS.tv} point${mvS.tv==1?'':'s'} for every transfer still saved at the end, measured against never making a transfer and ending with ${r.idleLeft}. A plan needs to be half a point better to be suggested over one with fewer transfers.</p>
+  <p class="small soft" style="margin-top:10px">Later gameweeks count 12% less each week. When past weeks were replayed, single swaps delivered about all of their predicted gain over 1 week, but only 75% over 5.</p></section></div>
+  <section><h2>Best single swaps</h2><p class="soft" style="margin:4px 0 8px">If you would rather pick your own. Points gained over ${range()} by making just that one.</p>${sw.length?`<div class="scroll"><table><thead><tr><th>Out</th><th>In</th><th class="n">Points gained</th><th class="n">Bank after</th><th style="padding-left:18px">Next fixtures for the new player</th><th></th></tr></thead><tbody>${sw.map(x=>`<tr><td style="white-space:nowrap">${plink(x.o)} <span class="soft small">${x.o.t}</span></td><td style="white-space:nowrap">${plink(x.p)} <span class="soft small">${x.p.t} ${money(x.p.c)}</span></td><td class="n">+${f1(x.g)}</td><td class="n">${money(S.bank+x.q.sell-x.p.c)}</td><td style="white-space:nowrap;padding-left:18px">${chips(x.p,Math.min(H,5))}</td><td><button class="link small" data-in="${x.p.id}" data-out="${x.o.id}">Swap</button></td></tr>`).join('')}</tbody></table></div>`:'<p>No single swap improves your team over this stretch.</p>'}${S.edited?'<p style="margin-top:16px"><button class="link" id="reset">Reset to my FPL team</button></p>':''}</section>`},
 picks(){let a=D.players.filter(p=>(pf.pos<0||p.p==pf.pos)&&(!pf.max||p.c<=pf.max)&&(!pf.own||!S.squad.some(q=>q.id==p.id))&&(!pf.q||(p.f+' '+p.n+' '+p.t+' '+D.teams[p.t]).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(pf.q)));
   const key={tot:p=>sum(p.x),next:p=>p.x[0],val:p=>sum(p.x)/p.c,c:p=>p.c,s:p=>p.s}[pf.sort];a.sort((x,y)=>key(y)-key(x));const n=a.length;a=a.slice(0,50);
   return`<div class="hd"><h2>Best picks, ${range()}</h2></div><div class="filters"><div class="seg w" data-seg="pos">${[-1,0,1,2,3].map(k=>`<button data-v="${k}" aria-pressed="${k==pf.pos}">${k<0?'All':P1[k]}</button>`).join('')}</div>
@@ -236,15 +253,15 @@ const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().tr
 
 /* ---------- state ---------- */
 const keyS=()=>'s_'+T.id+'_'+D.next;
-function saveS(){store.set(keyS(),S);plan=null;nmoves=null}
+function saveS(){store.set(keyS(),S);selK=null}
 function base(){return{squad:T.squad.filter(q=>byId.has(q.id)),bank:T.bank,ft:T.ft,edited:false}}
-function render(){gw=Math.min(gw,H-1);document.querySelector('.plan').hidden=tab=='last'||tab=='chips';$('#hl').textContent='Plan '+range();$('#hz').innerHTML=[...Array(D.H)].map((_,i)=>`<button data-v="${i+1}" aria-pressed="${H==i+1}" ${i?'':'style="padding:5px 12px"'}>${i?i+1:'Next GW'}</button>`).join('');
-  $('#tabs').innerHTML=[['team','My team'],['last','Last GW'],['picks','Best picks'],['chips','Chips'],['fixtures','Fixtures'],['best','Best squad'],['acc','Accuracy']].map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==tab}">${n}</button>`).join('');$('#main').innerHTML=V[tab]()}
-function setH(h){H=h;plan=null;nmoves=null;store.set('H',h);render()}
+function render(){gw=Math.min(gw,H-1);document.querySelector('.plan').hidden=tab=='last'||tab=='chips';$('#hl').textContent=tab=='moves'?'Optimize for':'Plan for';$('#hz').innerHTML=[...Array(D.H)].map((_,i)=>`<button data-v="${i+1}" aria-pressed="${H==i+1}" ${i?'':'style="padding:5px 12px"'}>${i?i+1:'Next GW'}</button>`).join('');
+  $('#tabs').innerHTML=[['team','My team'],['moves','Transfers'],['last','Last GW'],['picks','Best picks'],['chips','Chips'],['fixtures','Fixtures'],['best','Best squad'],['acc','Accuracy']].map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k==tab}">${n}</button>`).join('');$('#main').innerHTML=V[tab]()}
+function setH(h){H=h;selK=null;store.set('H',h);render()}
 async function get(u){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Object.assign(new Error(u),{status:r.status});return r.json()}
 async function open_(id){$('#smsg').innerHTML='';try{T=await get(`data/teams/${id}.json`)}catch(e){$('#start').hidden=false;$('#app').hidden=true;
     $('#smsg').innerHTML=e.status==404?`<p class="msg">Team ${esc(id)} is not synced yet. Add the number on its own line in <a href="https://github.com/ustazkedir/ustaz-fpl-planner/edit/main/teams.txt">teams.txt</a> and it will load within about 10 minutes.</p>`:'<p class="msg">The team could not be loaded. Check your connection and try again.</p>';return}
-  store.set('team',id);const s=store.get(keyS());S=s&&s.gw==T.gw&&s.squad.every(q=>byId.has(q.id))?s:{...base(),gw:T.gw};plan=null;nmoves=null;$('#start').hidden=true;$('#app').hidden=false;
+  store.set('team',id);const s=store.get(keyS());S=s&&s.gw==T.gw&&s.squad.every(q=>byId.has(q.id))?s:{...base(),gw:T.gw};selK=null;$('#start').hidden=true;$('#app').hidden=false;
   $('#who').textContent=`${T.name}, ${T.total.toLocaleString('en-US')} points`;const e=D.events[0],late=Date.now()-new Date(e.deadline);$('#dl').innerHTML=late>0?`GW${D.next} has started`:`GW${D.next} deadline <b>${local(e.deadline)}</b>, in ${left(-late)}`;
   const old=(Date.now()-new Date(D.updated))/36e5;$('#alert').innerHTML=old>36?`<p class="msg">The data is ${Math.round(old/24)} days old because the last sync did not finish. Check injuries and prices on the FPL site.</p>`:late>0?`<p class="msg">GW${D.next} is under way. Predictions move to the next gameweek once FPL confirms the scores.</p>`:D.archive<D.next-1?`<p class="msg">Match stats for GW${D.next-1} have not arrived yet, so predictions use data up to GW${D.archive}.</p>`:'';
   $('#foot').innerHTML=`Updated ${local(D.updated)}, your time. Player and match data from <a href="https://github.com/olbauday/FPL-Core-Insights">FPL Core Insights</a>${D.live?' and the live FPL feed':''}. A fan project, not affiliated with the Premier League.`;render()}
@@ -255,11 +272,12 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('[data-p]'))return player(+x.dataset.p);if(x=c('[data-swap]'))return swap(+x.dataset.swap);
   if(x=c('[data-tab]')){tab=x.dataset.tab;return render()}if(x=c('#hz button'))return setH(+x.dataset.v);
   if(x=c('[data-sort]')){pf.sort=x.dataset.sort;return render()}
-  if((x=c('[data-seg] button'))){const v=x.dataset.v,k=c('[data-seg]').dataset.seg;if(k=='gw')gw=+v;if(k=='mv')nmoves=+v;if(k=='pos')pf.pos=+v;if(k=='fm')fm=v;if(k=='cv')cv[c('[data-seg]').dataset.k]=+v;return render()}
-  if(c('#apply')){const b=plan[nmoves??recommend(plan)];S.squad=b.sq;S.bank=b.bank;S.ft=Math.max(0,S.ft-b.k);S.edited=true;saveS();return render()}
-  if(c('#reset')){store.del(keyS());S={...base(),gw:T.gw};plan=null;nmoves=null;return render()}
+  if((x=c('[data-seg] button'))){const v=x.dataset.v,k=c('[data-seg]').dataset.seg;if(k=='gw')gw=+v;if(k=='pos')pf.pos=+v;if(k=='fm')fm=v;if(k=='cv')cv[c('[data-seg]').dataset.k]=+v;return render()}
+  if(x=c('[data-selk]')){selK=+x.dataset.selk;return render()}
+  if(x=c('#apply')){const r=getPlan(),l=r&&r.options[+x.dataset.k].weeks[0];if(!l)return;S.squad=S.squad.map(q=>{const m=l.moves.find(m=>m[0]==q.id);return m?{id:m[1],sell:m[3]}:q});S.bank=l.bank;S.ft=Math.max(0,S.ft-l.k);S.edited=true;saveS();return render()}
+  if(c('#reset')){store.del(keyS());S={...base(),gw:T.gw};selK=null;return render()}
   if(c('#chg')){store.del('team');history.replaceState(null,'',location.pathname);$('#app').hidden=true;$('#start').hidden=false;$('#tid').value='';$('#tid').focus()}});
-document.addEventListener('change',e=>{if(e.target.id=='ft'){S.ft=+e.target.value;S.edited=true;saveS();render()}if(e.target.id=='mx'){pf.max=+e.target.value;render()}if(e.target.id=='own'){pf.own=e.target.checked;render()}});
+document.addEventListener('change',e=>{if(e.target.id=='ft'){S.ft=+e.target.value;S.edited=true;saveS();render()}const mk={tv:e=>+e.value,fhw:e=>e.value,hits:e=>e.checked}[e.target.id];if(mk){mvS[e.target.id=='fhw'?'fh':e.target.id]=mk(e.target);store.set('mv',mvS);selK=null;render()}if(e.target.id=='mx'){pf.max=+e.target.value;render()}if(e.target.id=='own'){pf.own=e.target.checked;render()}});
 document.addEventListener('input',e=>{if(e.target.id=='q'){pf.q=norm(e.target.value);const v=e.target.value;render();const q=$('#q');q.value=v;q.focus();q.setSelectionRange(v.length,v.length)}});
 document.addEventListener('pointermove',e=>{const r=e.target.closest?.('[data-w]'),t=$('#tip');if(!r){t.hidden=true;$('#cross')?.setAttribute('d','');return}const w=A.weeks[r.dataset.w];$('#cross').setAttribute('d',`M${r.dataset.x} 8V252`);t.hidden=false;t.innerHTML=`<b>GW${w.gw}</b><br>This planner ${w.model.toFixed(2)}<br>FPL's own forecast ${w.fpl.toFixed(2)}<br>Last 5 games ${w.form.toFixed(2)}`;t.style.left=Math.min(e.clientX+14,innerWidth-210)+'px';t.style.top=e.clientY+14+'px'});
 $('#f').onsubmit=e=>{e.preventDefault();open_($('#tid').value.trim())};
