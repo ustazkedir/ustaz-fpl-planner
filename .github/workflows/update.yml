@@ -1,0 +1,48 @@
+name: Sync data and predictions
+on:
+  schedule:
+    - cron: "23 * * * *"      # checks hourly; only does the work when gate.py says so
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [teams.txt, "engine/**", ".github/workflows/update.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - id: gate
+        run: python engine/gate.py
+      - if: steps.gate.outputs.go == 'true'
+        run: |
+          pip install -q -r requirements.txt
+          git clone -q --depth 1 --filter=blob:none --sparse https://github.com/olbauday/FPL-Core-Insights .cache/core
+          git -C .cache/core sparse-checkout set data/2025-2026 data/2026-2027
+      - if: steps.gate.outputs.go == 'true'
+        name: Predictions
+        run: python engine/run.py
+      - if: steps.gate.outputs.go == 'true'
+        id: teams
+        name: Teams
+        continue-on-error: true
+        run: python engine/teams.py
+      - if: steps.gate.outputs.go == 'true'
+        name: Publish
+        run: |
+          git config user.name "fpl-sync"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -qm "Sync data and predictions"
+          git pull -q --rebase origin main
+          git push -q
+      - if: steps.teams.outcome == 'failure'
+        name: Report team sync failure
+        run: echo "Predictions were published but a team in teams.txt could not be synced. See the Teams step." && exit 1
