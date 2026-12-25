@@ -4,7 +4,8 @@ from scipy.optimize import milp, LinearConstraint, Bounds
 from scipy.sparse import lil_matrix
 NEED = (2, 5, 5, 3); LO = (1, 3, 2, 1); HI = (1, 5, 5, 3)
 
-def best_squad(pl, h, budget):
+def best_squad(pl, h, budget, start=0):
+    if start: pl = [dict(p, x=p["x"][start:]) for p in pl]
     keep = []
     for k, n in enumerate((14, 34, 34, 22)):
         g = [p for p in pl if p["p"] == k]; tot = lambda p: sum(p["x"][:h])

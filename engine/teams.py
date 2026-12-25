@@ -1,6 +1,7 @@
 """Fetches each team in teams.txt from the public FPL API: squad, bank, selling prices, free transfers, chips."""
 import json, os, sys
 from common import ROOT, fpl, save
+from squad import best_squad
 
 def build(tid, entry, hist, trans, get_picks, start_cost, now_cost, done):
     ev = hist["current"]
@@ -28,13 +29,24 @@ def build(tid, entry, hist, trans, get_picks, start_cost, now_cost, done):
         chips=[[c["name"], c["event"]] for c in hist["chips"]], squad=squad,
         captain=next((p["element"] for p in picks if p["is_captain"]), None), history=[[e["event"], e["points"], e["overall_rank"]] for e in ev])
 
+def chip_squads(t, model):
+    """For each prepared gameweek, the best squad this team can afford: for that week alone (Free Hit)
+    and from that week to the end of the prepared weeks (Wildcard)."""
+    money = t["bank"] + sum(q["sell"] for q in t["squad"]); pl, n, H = model["players"], model["next"], model["H"]
+    return dict(money=money, next=n, freehit={n + w: best_squad(pl, 1, money, w) for w in range(H)},
+        wildcard={n + w: best_squad(pl, H - w, money, w) for w in range(H - 1)})
+
 def main():
+    model = json.load(open(os.path.join(ROOT, "data", "model.json"), encoding="utf-8"))
     ids = [x.split("#")[0].strip() for x in open(os.path.join(ROOT, "teams.txt"))]; ids = [int(x) for x in ids if x]
     b = fpl("bootstrap-static/"); done = {e["id"] for e in b["events"] if e["finished"]}; b = b["elements"]
     now = {e["id"]: e["now_cost"] for e in b}; st = {e["id"]: e["now_cost"] - e["cost_change_start"] for e in b}; bad = 0
     for i in ids:
         try:
-            save(f"teams/{i}.json", build(i, fpl(f"entry/{i}/"), fpl(f"entry/{i}/history/"), fpl(f"entry/{i}/transfers/"), lambda g: fpl(f"entry/{i}/event/{g}/picks/"), st, now, done)); print("team", i, "synced")
+            t = build(i, fpl(f"entry/{i}/"), fpl(f"entry/{i}/history/"), fpl(f"entry/{i}/transfers/"), lambda g: fpl(f"entry/{i}/event/{g}/picks/"), st, now, done)
+            try: t["chipSquads"] = chip_squads(t, model)
+            except Exception as e: bad += 1; print("team", i, "chip squads FAILED:", repr(e)[:200])
+            save(f"teams/{i}.json", t); print("team", i, "synced")
         except Exception as e: bad += 1; print("team", i, "FAILED, keeping the last copy:", repr(e)[:200])
     if bad: sys.exit(1)
 if __name__ == "__main__": main()
