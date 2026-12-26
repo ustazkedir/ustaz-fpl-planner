@@ -1,7 +1,7 @@
 """Injuries, doubts, suspensions and players close to a ban, from the public FPL API,
 and headlines from the Premier League site's own news feed, which includes the clubs' articles."""
-import datetime as dt, html, json, re, urllib.request
-from common import fpl, save
+import datetime as dt, html, json, os, re, urllib.request
+from common import ROOT, fpl, save
 
 FEED = "https://api.premierleague.com/content/premierleague/TEXT/EN/?limit=100&offset="
 SKIP = re.compile(r"\bwomen|\bladies\b|\bu-?(16|17|18|19|21|23)s?\b|under-?\s?(16|17|18|19|21|23)|academy|\bWN?SL\b|\bWNL\b|\bPL2\b|ticket|hospitality|gallery|\bpics\b|quiz|wallpaper|megastore", re.I)
@@ -14,25 +14,29 @@ def team_news(title, text):
     """Does a headline look like injuries, line-ups or something a manager said?"""
     return bool((TEAM.search(title) or SAID.search(title) or TALK.search(text)) and not NOISE.search(title))
 
-def headlines(codes, days=5, pages=60):
-    """Title, club, time and link of each article. The article itself stays on the club's site."""
-    out, seen, at, since = [], set(), 0, (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
-    for _ in range(pages):                           # the feed may send fewer rows than asked for, so step by what arrives
-        r = urllib.request.Request(FEED + str(at), headers={"User-Agent": "Mozilla/5.0 (ustaz-fpl-planner)"})
-        rows = json.load(urllib.request.urlopen(r, timeout=30)).get("content", []); new = 0; at += len(rows)
+def headlines(codes, known=(), days=5, pages=8):
+    """New articles since the last sync, added to the ones already known. Only the title, club, time and link
+    are kept. The feed sometimes refuses a request: then this stops, and the known headlines stay up."""
+    now = dt.datetime.now(dt.timezone.utc); since = (now - dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ"); cut = (now - dt.timedelta(days=days)).timestamp() * 1000
+    have = {x["i"]: x for x in known if "i" in x and x["d"] >= since}; old, at, ok = set(have), 0, True
+    for _ in range(pages):
+        try:
+            r = urllib.request.Request(FEED + str(at), headers={"User-Agent": "Mozilla/5.0 (ustaz-fpl-planner)"})
+            rows = json.load(urllib.request.urlopen(r, timeout=30)).get("content") or []
+        except Exception as e: ok = at > 0; print("headlines stopped at", at, repr(e)[:120]); break
+        at += len(rows)
         for a in rows:
-            if a["id"] in seen: continue
-            seen.add(a["id"]); new += 1
-            text = " ".join([a["title"], a.get("hotlinkUrl") or "", (a.get("description") or "")[:250]])
-            if a["date"] < since or SKIP.search(text): continue
-            m = [codes.get(x["label"][8:]) for x in a.get("tags") or [] if x["label"].startswith("OptaID_t")]
+            title, when, labels = a.get("title") or "", a.get("date") or "", [x.get("label") or "" for x in a.get("tags") or []]
+            text = " ".join([title, a.get("hotlinkUrl") or "", (a.get("description") or "")[:250]])
+            if not title or when < since or SKIP.search(text): continue
+            m = [codes.get(x[8:]) for x in labels if x.startswith("OptaID_t")]
             if m and not any(m): continue             # a club from another division
-            clubs = sorted({c for c in m if c})
-            link = a.get("hotlinkUrl") or ""
-            out.append(dict(c=clubs[0] if len(clubs) == 1 else "", h=re.sub(r"\s+", " ", html.unescape(a["title"])).strip(), d=a["date"], k=int(team_news(a["title"], text)),
-                u=link if link.startswith("https://") else f"https://www.premierleague.com/en/news/{a['id']}"))
-        if not new or min(a["date"] for a in rows) < since: break
-    return out
+            clubs = sorted({c for c in m if c}); link = a.get("hotlinkUrl") or ""
+            have[a["id"]] = dict(i=a["id"], c=clubs[0] if len(clubs) == 1 else "", h=re.sub(r"\s+", " ", html.unescape(title)).strip(), d=when, k=int(team_news(title, text)),
+                u=link if link.startswith("https://") else f"https://www.premierleague.com/en/news/{a['id']}")
+        # newest first by publishing time (an old article can be published again), so stop at old ground
+        if len(rows) < 100 or (rows[-1].get("publishFrom") or 0) < cut or (old and sum(a["id"] in old for a in rows) > 20): break
+    return sorted(have.values(), key=lambda x: x["d"], reverse=True), ok
 
 LIMITS = [(5, 19, 1), (10, 32, 2)]      # this many yellows by the club's match number N means a ban of M matches
 
@@ -50,8 +54,9 @@ def build(b, fixtures):
     return dict(updated=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), out=out, risk=risk)
 
 def main():
-    b = fpl("bootstrap-static/"); n = build(b, fpl("fixtures/")); n["feed"] = []
-    try: n["feed"] = headlines({str(t["code"]): t["short_name"] for t in b["teams"]})
-    except Exception as e: print("headlines FAILED:", repr(e)[:200])
-    save("news.json", n); print("headlines:", len(n["feed"])); print("news:", len(n["out"]), "flagged,", len(n["risk"]), "one booking from a ban")
+    path = os.path.join(ROOT, "data", "news.json"); last = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+    b = fpl("bootstrap-static/"); n = build(b, fpl("fixtures/"))
+    n["feed"], ok = headlines({str(t["code"]): t["short_name"] for t in b["teams"]}, last.get("feed") or [])
+    n["feedAt"] = n["updated"] if ok else last.get("feedAt")
+    save("news.json", n); print("headlines:", len(n["feed"]), "| news:", len(n["out"]), "flagged,", len(n["risk"]), "one booking from a ban")
 if __name__ == "__main__": main()
