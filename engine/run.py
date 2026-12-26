@@ -81,4 +81,7 @@ def main():
         parts=M.PARTS + ["Model adjustment"], events=[e for e in L["events"] if nx <= e["id"] < nx + H],
         teams={short[c]: n for c, n in zip(L["teams"].code, L["teams"].name)}, tid={int(i): s for i, s in zip(L["teams"].id, L["teams"].short_name)}, cur=cur, chip100=chip100, fixtures=fx, players=pl, best=best))
     print("done: GW", nx, "players", len(pl), "training rows", len(tr), "live feed", L["live"])
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()
+    try: import news; news.main()
+    except Exception as e: print("news FAILED, keeping the last copy:", repr(e)[:200])
