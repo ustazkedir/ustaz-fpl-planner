@@ -95,13 +95,16 @@ const upd=()=>LV?`Scores as of ${new Date(LV.at).toLocaleTimeString('en-US',{hou
 const myRow=()=>LG.ms&&LG.ms.find(m=>m.entry==T.id);
 function scoreLeague(){for(const m of LG.ms){m.sc=m.entry==T.id&&ME?ME.sc:scoreTeam(m.pk,LV.L,teamOf,posOf);m.gwp=m.sc.pts-m.sc.hit;m.total=m.sc.prev+m.gwp}rankLeague(LG.ms)}
 async function pool(a,n,f){const q=[...a];await Promise.all([...Array(n)].map(async()=>{while(q.length)await f(q.shift())}))}
-async function loadLeague(id,more){const l=T.leagues.find(l=>l.id==id);if(!more){LG={...LG,id,l,ms:null,pages:[],err:'',busy:true,done:0,want:0,cmp:'all'};feed=[]}else LG.busy=true;soft(1);
-  try{if(!LV)await pull();const mine=Math.max(1,Math.ceil((l.rank||1)/50)),pages=more?[Math.max(...LG.pages.filter((p,i,a)=>i==0||p==a[i-1]+1))+1]:[...new Set([1,mine])],rows=[];
-    for(const p of pages){const s=await api(`leagues-classic/${id}/standings/?page_standings=${p}`);if(LG.id!=id)return;LG.next=s.standings.has_next;s.standings.results.forEach(r=>rows.push({entry:r.entry,team:r.entry_name,name:r.player_name,rank:r.rank,page:p}));LG.pages=[...new Set([...LG.pages,p])].sort((a,b)=>a-b)}
+async function loadLeague(id,more){const l=T.leagues.find(l=>l.id==id);if(!more){LG={...LG,id,l,ms:null,pages:[],last:false,err:'',busy:true,done:0,want:0,cmp:'all'};feed=[]}else LG.busy=true;soft(1);
+  try{if(!LV)await pull();const mine=Math.max(1,Math.ceil((l.rank||1)/50)),pages=more?[LG.pages.filter((p,i)=>p==i+1).length+1]:[...new Set([1,mine])],rows=[];
+    for(const p of pages){const s=await api(`leagues-classic/${id}/standings/?page_standings=${p}`);if(LG.id!=id)return;if(p>=Math.max(0,...LG.pages))LG.last=!s.standings.has_next;s.standings.results.forEach(r=>rows.push({entry:r.entry,team:r.entry_name,name:r.player_name,rank:r.rank,page:p}));LG.pages=[...new Set([...LG.pages,p])].sort((a,b)=>a-b)}
+    LG.next=!LG.last||LG.pages.some((p,i)=>p!=i+1);
     const have=new Set((LG.ms||[]).map(m=>m.entry)),add=rows.filter(r=>!have.has(r.entry));if(!more&&!add.some(r=>r.entry==T.id)&&ME)add.push({entry:T.id,team:T.name,name:'You',rank:l.rank||rows.length+1,page:mine});
     LG.want=add.length;LG.done=0;let miss=0;await pool(add,8,async m=>{try{m.pk=m.entry==T.id&&ME?ME.pk:await api(`entry/${m.entry}/event/${LV.gw}/picks/`)}catch(e){miss++}LG.done++;const b=$('#lgp');if(b&&LG.id==id)b.textContent=`Loading teams, ${LG.done} of ${LG.want}`});if(LG.id!=id)return;
     LG.ms=[...(LG.ms||[]),...add.filter(m=>m.pk)];LG.miss=miss;const bl=p=>{while(LG.pages.includes(p-1))p--;return(p-1)*50+1};LG.ms.forEach(m=>m.block=bl(m.page));scoreLeague()}
-  catch(e){LG.err=e.status==503?'FPL is updating its game. League data comes back when it finishes, usually within an hour of the deadline.':'This league could not be loaded. Try again in a minute.'}LG.busy=false;soft(1)}
+  catch(e){LG.err=e.status==503?'FPL is updating its game. League data comes back when it finishes, usually within an hour of the deadline.':'This league could not be loaded. Try again in a minute.'}LG.busy=false;soft(1);
+  // small leagues: read everyone, so ownership and rank changes are exact
+  if(LG.id==id&&!LG.err&&LG.ms&&LG.next&&l.count<=200&&LG.ms.length<200)return loadLeague(id,true)}
 const rivals=()=>{const me=myRow();return LG.ms.filter(m=>m.entry!=T.id&&(LG.cmp=='all'||(LG.cmp=='above'?me&&m.live<me.live:LG.cmp=='near'?me&&m.block==me.block&&Math.abs(m.live-me.live)<=10:m.entry==LG.cmp)))},rivalSwing=()=>swingTable(myRow(),rivals(),LV.L);
 const pc=v=>(v>0?'+':v<0?'−':'')+Math.round(Math.abs(v)*100)+'%';
 function leaguesView(){const L=T.leagues||[],mine=L.filter(l=>!l.sys),sys=L.filter(l=>l.sys);if(!L.length)return box('Leagues','<p>Your leagues could not be loaded from FPL. Refresh the page to try again.</p>');
