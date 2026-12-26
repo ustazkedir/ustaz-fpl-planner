@@ -230,11 +230,14 @@ async function buildTeam(id){const[e,h,tr]=await Promise.all([api(`entry/${id}/`
 const keyS=()=>'s_'+T.id+'_'+D.next;
 function saveS(){store.set(keyS(),S);selK=null}
 function base(){return{squad:T.squad.filter(q=>byId.has(q.id)),bank:T.bank,ft:T.ft,edited:false}}
-const IC={team:'M4 7l4-3h8l4 3-2 4-2-1v9H8v-9l-2 1z',moves:'M4 8h14l-3-3M20 16H6l3 3',picks:'M5 6h14M5 12h14M5 18h9',leagues:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 14v4M8 20h8',chips:'M12 4l7 4v8l-7 4-7-4V8z',news:'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4',fixtures:'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',last:'M5 19V9M12 19V5M19 19v-7',best:'M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.700-5 2.700 1-5.500-4-3.900 5.600-.8z',acc:'M4 17l5-6 4 3 7-8',more:'M6 12h.01M12 12h.01M18 12h.01'},TB=[['team','Team'],['moves','Transfers'],['picks','Players'],['leagues','Leagues'],['news','News'],['chips','Chips'],['fixtures','Fixtures'],['last','Last GW'],['best','Best squad'],['acc','Accuracy']];
+const IC={team:'M4 7l4-3h8l4 3-2 4-2-1v9H8v-9l-2 1z',moves:'M4 8h14l-3-3M20 16H6l3 3',picks:'M5 6h14M5 12h14M5 18h9',leagues:'M7 4h10v5a5 5 0 0 1-10 0zM7 6H4c0 3 1 5 3 5M17 6h3c0 3-1 5-3 5M12 14v4M8 20h8',chips:'M12 4l7 4v8l-7 4-7-4V8z',news:'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-3 2M7 9h7M7 12h7M7 15h4',fixtures:'M5 6h14v13H5zM5 10h14M9 4v4M15 4v4',last:'M5 19V9M12 19V5M19 19v-7',best:'M12 4l2.4 5 5.6.8-4 3.9 1 5.5-5-2.700-5 2.700 1-5.500-4-3.900 5.600-.8z',acc:'M4 17l5-6 4 3 7-8'},TB=[['team','Team'],['moves','Transfers'],['picks','Players'],['leagues','Leagues'],['news','News'],['chips','Chips'],['fixtures','Fixtures'],['last','Last GW'],['best','Best squad'],['acc','Accuracy']];
 const TT={team:'My team',moves:'Transfer plan',picks:'Players',leagues:'Leagues',news:'News',chips:'Chips',fixtures:'Fixture difficulty',best:'Best squad from scratch',acc:'Accuracy'};
-const navB=(k,t,x='')=>`<button data-tab="${k}" class="${x}" ${tab==k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${t}</button>`;
+const navB=(k,t)=>`<button data-tab="${k}" ${tab==k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>${t}</button>`;
 const noPlan=()=>['last','chips','leagues','acc','news'].includes(tab)||(tab=='team'&&(tv??(LV&&ME&&['live','between'].includes(lvState())?'live':'plan'))=='live');
-function render(){gw=Math.min(gw,H-1);$('#nav').innerHTML=TB.map(([k,t],i)=>navB(k,t,i>3?'xt':'')).join('')+`<button data-more class="mo" ${TB.slice(4).some(x=>x[0]==tab)?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${IC.more}"/></svg>More</button>`;
+/* On phones the menu button shows or hides the tabs on the left, and the choice is remembered. */
+function rail(open,save){$('#app').classList.toggle('shut',!open);const b=$('#mb');b.setAttribute('aria-expanded',open);b.setAttribute('aria-label',open?'Hide menu':'Show menu');if(save)store.set('rail',open)}
+rail(store.get('rail')!==false);
+function render(){gw=Math.min(gw,H-1);$('#nav').innerHTML=TB.map(([k,t])=>navB(k,t)).join('');
   $('#ttl').textContent=tab=='last'?`GW${D.last.gw}, predicted against actual`:TT[tab];$('.plan').hidden=noPlan();$('#hz').innerHTML=[...Array(D.H)].map((_,i)=>`<button data-v="${i+1}" aria-pressed="${H==i+1}" aria-label="${i+1} gameweek${i?'s':''}">${i+1}</button>`).join('');
   $('#main').innerHTML=V[tab]();const sd=$('#side');sd.hidden=tab=='team'||tab=='best';if(!sd.hidden)sd.innerHTML=side();$('#lvm').textContent=lvErr;$('#lvm').hidden=!lvErr}
 /* Refresh after new data without losing the reader's place. */
@@ -276,7 +279,7 @@ document.addEventListener('click',e=>{const c=s=>e.target.closest(s);let x;
   if(x=c('[data-lg]')){const i=+x.dataset.lg;if(!i){LG={...LG,id:null,ms:null};return render()}return loadLeague(i)}
   if(x=c('[data-riv]')){LG.cmp=+x.dataset.riv;LG.view='swing';scrollTo(0,0);return render()}
   if(x=c('[data-p]'))return byId.has(+x.dataset.p)&&player(+x.dataset.p);if(x=c('[data-swap]'))return swap(+x.dataset.swap);
-  if(c('[data-more]')){$('#dc').innerHTML=`<button class="link x" data-close>Close</button><h2>More</h2><div class="menu">${TB.slice(4).map(([k,t])=>navB(k,t)).join('')}</div>${instB()?`<p style="margin-top:16px">${instB()}</p>`:''}`;return $('#dlg').showModal()}
+  if(c('#mb'))return rail(!!$('#app').classList.contains('shut'),1);
   if(c('[data-inst]')){if(!IOS&&$('#dlg').open)$('#dlg').close();return install()}
   if(x=c('[data-tab]')){tab=x.dataset.tab;$('#dlg').close();render();return scrollTo(0,0)}if(x=c('#hz button'))return setH(+x.dataset.v);
   if((x=c('[data-seg] button'))){const v=x.dataset.v,g=c('[data-seg]'),k=g.dataset.seg;if(k=='gw')gw=+v;if(k=='pos')pf.pos=+v;if(k=='fm')fm=v;if(k=='cv')cv[g.dataset.k]=+v;if(k=='tv')tv=v;if(k=='lv')LG.view=v;if(k=='nv')nf.view=v;if(k=='nm')nf.mine=v;if(k=='nk')nf.kind=v;if(k=='cmp')LG.cmp=isNaN(v)?v:+v;return render()}
