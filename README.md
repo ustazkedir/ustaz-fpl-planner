@@ -13,7 +13,7 @@ A GitHub Action checks about every 15 minutes (GitHub skips some) and syncs when
 - `live.js`: live points, league ranks and player impact
 - `relay/worker.js`: the Cloudflare Worker that passes public FPL data to the page
 - `engine/`: the model
-- `data/`: what the page reads
+- `data/`: what the page reads (`press.json` holds the press conference notes, written once a day)
 
 Data: [FPL Core Insights](https://github.com/olbauday/FPL-Core-Insights) and the public FPL API.
 A personal fan project, not affiliated with the Premier League.
