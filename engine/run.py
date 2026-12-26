@@ -60,7 +60,7 @@ def main():
         q = now.loc[r.player_code]; g = hist.get(r.player_code); pr = acc["pred"].get(str(int(r.player_code)), acc["pred"].get(int(r.player_code), {}))
         h = [[int(a.gw), int(a.event_points), int(a.minutes), pr.get(str(a.gw), pr.get(int(a.gw)))] for a in g.tail(10).itertuples()] if g is not None else []
         z = g[g.gw == L["have"]] if g is not None else []
-        pl.append(dict(**({"e": earned(z.iloc[0])} if len(z) else {}), id=int(q.id), n=q.web_name, f=f"{q.first_name} {q.second_name}", t=short[int(r.team_code)], p=int(r.pos), c=round(float(q.now_cost) * 10),
+        pl.append(dict(**({"e": earned(z.iloc[0])} if len(z) else {}), id=int(q.id), n=q.web_name, f=f"{q.first_name} {q.second_name}", t=short[int(r.team_code)], p=int(r.pos), c=round(float(q.now_cost) * 10), sc=round(float(q.now_cost) * 10) - int(q.cost_change_start),
             s=float(q.selected_by_percent), st=q.status, nw=q.news if isinstance(q.news, str) else "", ch=int(r.chance), fo=float(q.form), tp=int(q.total_points),
             x=[r1(v) for v in pts[i]], m=[int(round(v)) for v in mins[i]], b=[r1(v) for v in br[i]], h=h))
     fx = {}
@@ -71,10 +71,14 @@ def main():
     for r in m[(m.t == M.OFF + L["have"]) & m.fin].itertuples():
         a, b = short[r.h], short[r.a]; x, y = int(r.hs), int(r.as_)
         res.setdefault(a, []).append([b, 1, x, y]); res.setdefault(b, []).append([a, 0, y, x])
+    # predictions for the gameweek being played now, kept from before its deadline, for the live page
+    old = os.path.join(ROOT, "data", "model.json"); old = json.load(open(old, encoding="utf-8")) if os.path.exists(old) else {}
+    cur = {"gw": old["next"], "x": {p["id"]: p["x"][0] for p in old["players"]}} if old.get("next") == nx - 1 else old.get("cur") if old.get("next") == nx else None
+    chip100 = dict(money=1000, next=nx, freehit={nx + w: best_squad(pl, 1, 1000, w) for w in range(H)}, wildcard={nx + w: best_squad(pl, H - w, 1000, w) for w in range(H - 1)})
     best = {}
     for h in range(1, H + 1): best[h] = best_squad(pl, h, 1000)
     save("model.json", dict(updated=dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), live=L["live"], archive=L["have"], next=nx, H=H, last=dict(gw=L["have"], avg=L["avg"], results=res),
         parts=M.PARTS + ["Model adjustment"], events=[e for e in L["events"] if nx <= e["id"] < nx + H],
-        teams={short[c]: n for c, n in zip(L["teams"].code, L["teams"].name)}, fixtures=fx, players=pl, best=best))
+        teams={short[c]: n for c, n in zip(L["teams"].code, L["teams"].name)}, tid={int(i): s for i, s in zip(L["teams"].id, L["teams"].short_name)}, cur=cur, chip100=chip100, fixtures=fx, players=pl, best=best))
     print("done: GW", nx, "players", len(pl), "training rows", len(tr), "live feed", L["live"])
 if __name__ == "__main__": main()

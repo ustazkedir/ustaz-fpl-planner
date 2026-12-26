@@ -49,8 +49,9 @@ def load():
     teams = pd.read_csv(cur + "teams.csv")[["code","id","name","short_name"]].drop_duplicates("code")
     pl = pd.read_csv(cur + "players.csv")
     ps = pd.read_csv(cur + "playerstats.csv"); ps = ps[ps.gw == ps.gw.max()]
-    now = ps[["id","web_name","first_name","second_name","selected_by_percent","form","total_points"] + SNAP].merge(
+    now = ps[["id","web_name","first_name","second_name","cost_change_start","selected_by_percent","form","total_points"] + SNAP].merge(
         pl[["player_id","player_code","team_code","position"]], left_on="id", right_on="player_id")
+    cc = pd.to_numeric(now.cost_change_start).fillna(0); now["cost_change_start"] = (cc if (cc % 1 == 0).all() else cc * 10).round().astype(int)   # tenths of a million
     events = [dict(id=int(e.id), deadline=e.deadline_time, finished=bool(e.finished), next=bool(e.is_next)) for e in ev.itertuples()]
     # only gameweeks the archive itself marks as finished: a half-played week would look like zeros
     have = max([e["id"] for e in events if e["finished"]], default=0)
@@ -61,7 +62,7 @@ def load():
         el = pd.DataFrame(b["elements"]); tid = {t["id"]: t["code"] for t in b["teams"]}
         n2 = pd.DataFrame(dict(id=el.id, web_name=el.web_name, first_name=el.first_name, second_name=el.second_name,
              selected_by_percent=el.selected_by_percent.astype(float), form=el.form.astype(float), total_points=el.total_points,
-             now_cost=el.now_cost / 10, status=el.status, chance_of_playing_next_round=pd.to_numeric(el.chance_of_playing_next_round),
+             now_cost=el.now_cost / 10, cost_change_start=el.cost_change_start, status=el.status, chance_of_playing_next_round=pd.to_numeric(el.chance_of_playing_next_round),
              news=el.news, penalties_order=pd.to_numeric(el.penalties_order), ep_next=pd.to_numeric(el.ep_next), player_id=el.id, player_code=el.code,
              team_code=el.team_code, position=el.element_type.map({1:"Goalkeeper",2:"Defender",3:"Midfielder",4:"Forward"})))
         ev2 = [dict(id=e["id"], deadline=e["deadline_time"], finished=e["finished"], next=e["is_next"]) for e in b["events"]]
