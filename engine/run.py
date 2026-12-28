@@ -52,8 +52,8 @@ def main():
     tr = M.training(p, m, tn); mod = M.Model().fit(tr); R = M.ratings(m, tn)
     te = p[p.t == tn].reset_index(drop=True); pts, mins, br = M.horizon(mod, te, m, R, tn, H, dl)
     apath = os.path.join(ROOT, "data", "accuracy.json"); acc = json.load(open(apath)) if os.path.exists(apath) else {}
-    if acc.get("through") != L["have"] or acc.get("v") != 1 or "--backtest" in sys.argv:
-        acc = backtest(p, m, M.OFF + L["have"], dl); acc["v"] = 1; save("accuracy.json", acc)
+    if acc.get("through") != L["have"] or acc.get("v") != 2 or "--backtest" in sys.argv:
+        acc = backtest(p, m, M.OFF + L["have"], dl); acc["v"] = 2; save("accuracy.json", acc)
     hist = p[(p.season == 1) & p.minutes.notna()].groupby("player_code"); hist = {c: g for c, g in hist}
     now = L["now"].set_index("player_code"); short = dict(zip(L["teams"].code, L["teams"].short_name)); pl = []
     for i, r in te.iterrows():
