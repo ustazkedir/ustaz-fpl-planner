@@ -10,7 +10,7 @@ function lineup(ids,w){const g=[[],[],[],[]];for(const i of ids){const p=byId.ge
   g.forEach(a=>a.sort((a,b)=>b.x[w]-a.x[w]));const xi=[],rest=[];
   g.forEach((a,k)=>a.forEach((p,j)=>(j<LO[k]?xi:rest).push(p)));rest.sort((a,b)=>b.x[w]-a.x[w]);
   const c=[...LO],bench=[];for(const p of rest)(xi.length<11&&c[p.p]<HI[p.p])?(xi.push(p),c[p.p]++):bench.push(p);
-  const o=[...xi].sort((a,b)=>b.x[w]-a.x[w]);bench.sort((a,b)=>(a.p==0)-(b.p==0)||b.x[w]-a.x[w]);
+  const o=[...xi].sort((a,b)=>b.x[w]-a.x[w]);bench.sort((a,b)=>(b.p==0)-(a.p==0)||b.x[w]-a.x[w]);
   return{xi,bench,cap:o[0],vice:o[1],pts:xi.reduce((t,p)=>t+p.x[w],0)+o[0].x[w],bp:bench.reduce((t,p)=>t+p.x[w],0)}}
 function total(ids,h=H){let t=0;for(let w=0;w<h;w++)t+=lineup(ids,w).pts;return t}
 
@@ -85,7 +85,7 @@ function addFeed(old,oldRank){const sw=LG.ms?new Map(rivalSwing().map(x=>[x.id,x
 const stText=id=>{const e=LV.L.get(id);return e?Object.entries(e.st).map(([k,[v,p]])=>`${SN[k]||k}${v>1&&!['clean_sheets','defensive_contribution'].includes(k)?' x'+v:''} ${p>0?'+':'−'}${Math.abs(p)}`).join(', '):''};
 const phs=id=>phase(LV.L.teams[teamOf(id)]),PH={live:'<span class="tag lv">Live</span>',done:'Finished',part:'Between matches',soon:'To play',none:'No match'};
 const scoreOf=id=>(LV.L.teams[teamOf(id)]||[]).map(f=>{const h=f.team_h==teamOf(id),o=D.tid[h?f.team_a:f.team_h];return`${o} ${h?'H':'A'}${f.started?` ${h?f.team_h_score:f.team_a_score}-${h?f.team_a_score:f.team_h_score}`:' '+new Date(f.kickoff_time).toLocaleString('en-US',{weekday:'short',hour:'2-digit',minute:'2-digit',hour12:false})}`}).join(', ');
-function livePitch(sc){const row=p=>{const e=LV.L.get(p.id)||{pts:0,min:0},s=phs(p.id),m=p.m;return chip(who(p.id),{v:s=='soon'?(scoreOf(p.id).match(/\w{3} \d\d:\d\d$/)||['–'])[0]:e.pts*(m||1),s:scoreOf(p.id).replace(/ \w{3} \d\d:\d\d$/,''),mark:m==3?'3x':m==2?'C':p.v?'V':'',cls:s=='live'?'on':s=='soon'?'wait':''})},on=sc.picks.filter(p=>p.m>0&&!(sc.chip=='bboost'&&p.at>11)),off=sc.picks.filter(p=>!on.includes(p));
+function livePitch(sc){const row=p=>{const e=LV.L.get(p.id)||{pts:0,min:0},s=phs(p.id),m=p.m;return chip(who(p.id),{v:s=='soon'?(scoreOf(p.id).match(/\w{3} \d\d:\d\d$/)||['–'])[0]:e.pts*(m||1),s:scoreOf(p.id).replace(/ \w{3} \d\d:\d\d$/,''),mark:m==3?'3x':m==2?'C':p.v?'V':'',cls:s=='live'?'on':s=='soon'?'wait':''})},on=sc.picks.filter(p=>p.m>0&&!(sc.chip=='bboost'&&p.at>11)),off=sc.picks.filter(p=>!on.includes(p)).sort((a,b)=>(posOf(b.id)==0)-(posOf(a.id)==0));
   return pitchHtml([0,1,2,3].map(k=>on.filter(p=>posOf(p.id)==k).map(row)),off.map(row))}
 const liveBadge=()=>{const s=lvState();return s=='live'?'<span class="tag lv">Live</span>':s=='done'?'<span class="tag">Finished</span>':s=='between'?'<span class="tag">Between matches</span>':'<span class="tag">Not started</span>'};
 const liveSum=()=>{const s=ME.sc,pr=s.picks.reduce((t,p)=>t+(p.m?p.m*(predOf(p.id,ME.gw)||0):0),0);return{pts:s.pts-s.hit,pr}};
